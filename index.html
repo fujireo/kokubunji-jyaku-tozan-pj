@@ -300,6 +300,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--bus);outline-offset
 
   <div class="topbar" id="bar02">
     <div class="chips" id="chips"></div>
+    <button class="rbtn" id="help02" style="margin-left:auto;font-weight:700;font-size:17px" aria-label="使い方">?</button>
   </div>
   <div class="topbar" id="bar03" hidden>
     <button class="rbtn" id="back03" aria-label="カードにもどる"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button>
@@ -629,6 +630,7 @@ const end=e=>{if(!down)return;down=false;try{n.releasePointerCapture(pid)}catch(
     n.style.setProperty('--i',k);goTab(TABS[k])}
   else{const r=n.getBoundingClientRect();const k=Math.max(0,Math.min(TABS.length-1,Math.floor((e.clientX-r.left-5)/W)));if(e.type==='pointerup'){n.style.setProperty('--i',k);goTab(TABS[k])}}};
 n.addEventListener('pointerup',end);n.addEventListener('pointercancel',end);
+['touchstart','touchmove'].forEach(t=>n.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 n.querySelectorAll('button').forEach(b=>b.onclick=e=>{if(e.detail===0)goTab(b.dataset.t)});})();
 function show02(id,instant){
   $('home').hidden=true;$('favs').hidden=true;$('mapview').hidden=false;ensureMap();setTab('map');
@@ -838,8 +840,8 @@ function route(){
 addEventListener('popstate',route);
 /* はじめて開いたときだけ「ようこそ」 */
 (()=>{let seen=false;try{seen=localStorage.getItem('kbj-welcome')==='1'}catch(e){}
-  if(seen)return;const w=$('welcome');w.hidden=false;
-  $('wok').onclick=()=>{try{localStorage.setItem('kbj-welcome','1')}catch(e){}w.hidden=true}})();
+  const w=$('welcome');$('wok').onclick=()=>{try{localStorage.setItem('kbj-welcome','1')}catch(e){}w.hidden=true};
+  $('help02').onclick=()=>{w.hidden=false};if(!seen)w.hidden=false})();
 let lw=innerWidth,lh=innerHeight;addEventListener('resize',()=>{if(innerWidth===lw&&Math.abs(innerHeight-lh)<120)return;lw=innerWidth;lh=innerHeight;
   if(MM&&!$('mapview').hidden){if(mode==='03')fit03(0);else MM.fly(bbOf(C[cur].route),pad02(),0)}});
 route();
