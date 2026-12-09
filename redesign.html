@@ -194,15 +194,18 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--bus);outline-offset
 /* 03 シート */
 #sheet{position:absolute;inset:0;pointer-events:none;z-index:6}
 /* シート自体がスクロールする。読み進めると上まで広がって地図が隠れる */
-#panel{pointer-events:auto;position:absolute;left:0;right:0;bottom:0;top:var(--full-top);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:none;background:var(--paper);border-radius:24px 24px 0 0;box-shadow:0 -6px 20px rgba(31,42,46,.12);transform:translateY(105%);transition:transform .38s cubic-bezier(.2,.8,.2,1),border-radius .3s;will-change:transform}
+#panel{pointer-events:auto;position:absolute;left:0;right:0;bottom:0;top:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:none;background:var(--paper);border-radius:24px 24px 0 0;box-shadow:0 -6px 20px rgba(31,42,46,.12);transform:translateY(105%);transition:transform .55s cubic-bezier(.22,.9,.3,1),border-radius .3s;will-change:transform}
 #panel::-webkit-scrollbar{display:none}
-#sheet.open #panel{transform:translateY(calc(var(--sheet-top) - var(--full-top) + var(--drag,0px)))}
+#sheet.open #panel{transform:translateY(calc(var(--sheet-top) + var(--drag,0px)))}
 #sheet.open.full #panel{transform:translateY(var(--drag,0px));border-radius:0}
-#fulltop{position:absolute;left:0;right:0;top:0;height:calc(var(--full-top) + 2px);background:var(--paper);opacity:0;transition:opacity .3s;pointer-events:none;z-index:5}
+#fulltop{position:absolute;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:rgba(244,241,234,.72);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);opacity:0;transition:opacity .3s;pointer-events:none;z-index:5}
 #mapview.full #fulltop{opacity:1}
-#panel .act{transition:transform .38s cubic-bezier(.2,.8,.2,1);transform:translateY(calc(var(--full-top) - var(--sheet-top) - var(--drag,0px)))}
+#panel .act{transition:transform .55s cubic-bezier(.22,.9,.3,1);transform:translateY(calc(0px - var(--sheet-top) - var(--drag,0px)))}
 #sheet.full #panel .act{transform:translateY(calc(0px - var(--drag,0px)))}
-#panel .hd{display:flex;justify-content:center;padding:10px 0 4px;cursor:grab;touch-action:none}
+#panel .hd{display:flex;justify-content:center;padding:10px 0 4px;cursor:grab;touch-action:none;transition:padding .55s cubic-bezier(.22,.9,.3,1)}
+#sheet.full #panel .hd{padding-top:calc(var(--full-top) - 4px)}
+#sheet.full #panel .hd .grab{opacity:0}
+#bar03 .rbtn,#help02{background:rgba(255,255,255,.38);color:var(--ink);-webkit-backdrop-filter:blur(14px) saturate(180%);backdrop-filter:blur(14px) saturate(180%);border:1px solid rgba(255,255,255,.75);box-shadow:inset 0 1px 1px rgba(255,255,255,.95),inset 0 -1px 3px rgba(31,42,46,.08),0 6px 18px rgba(31,42,46,.18)}
 /* 全画面のときは戻るボタンをシートの上に出す */
 #mapview.full #bar03{z-index:8}
 #mapview.full #bar03 .tools{display:none}
@@ -761,17 +764,20 @@ function drawProfile(c){
   box.innerHTML=`<div class="h3"><b>坂の断面</b><span>高低差 約${floors(rng)}階ぶん</span></div><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" role="img" aria-label="${esc(c.name)}の坂の断面">${o}</svg><p>縦は横よりずっと強調しています。実際の坂は見た目よりゆるやかです。</p>`;
 }
 /* シートを下に引くと02へ戻る */
-(()=>{const sh=$('sheet'),pn=$('panel');let y0=null,dy=0;
-  const start=y=>{if(pn.scrollTop>2)return;y0=y;dy=0;pn.style.transition='none';pn.querySelector('.act')&&(pn.querySelector('.act').style.transition='none')};
+(()=>{const sh=$('sheet'),pn=$('panel');let y0=null,dy=0,x0=0,dir=0;
+  const lock=()=>{pn.style.overflowY='hidden';pn.scrollTop=0;setTimeout(()=>{pn.style.overflowY=''},600)};
+  const start=(y,x)=>{if(pn.scrollTop>2)return;y0=y;x0=x||0;dir=0;dy=0;pn.style.transition='none';pn.querySelector('.act')&&(pn.querySelector('.act').style.transition='none')};
   const clr=()=>{pn.style.transition='';pn.style.removeProperty('--drag');const a=pn.querySelector('.act');if(a)a.style.transition=''};
-  const move=(y,e)=>{if(y0===null)return;dy=y-y0;if(dy>0){e&&e.cancelable&&e.preventDefault();pn.style.setProperty('--drag',dy+'px')}else{y0=null;clr()}};
-  const end=()=>{if(y0===null)return;y0=null;clr();if(dy>110){if(sh.classList.contains('full'))sh.classList.remove('full');else closeDetail()}};
-  pn.addEventListener('scroll',()=>{if(pn.scrollTop>30&&!sh.classList.contains('full')&&Date.now()>(window.noFullUntil||0))sh.classList.add('full')},{passive:true});
-  pn.addEventListener('touchstart',e=>start(e.touches[0].clientY),{passive:true});
-  pn.addEventListener('touchmove',e=>move(e.touches[0].clientY,e),{passive:false});
+  const move=(y,e,x)=>{if(y0===null)return;dy=y-y0;const dx=(x||0)-x0;if(!dir){if(Math.abs(dx)<6&&Math.abs(dy)<6)return;dir=Math.abs(dx)>Math.abs(dy)?2:1;if(dir===2){y0=null;clr();return}}
+    const full=sh.classList.contains('full');
+    if(dy>0||!full){e&&e.cancelable&&e.preventDefault();const d=Math.max(dy,-innerHeight*.48);pn.style.setProperty('--drag',d+'px')}else{y0=null;clr()}};
+  const end=()=>{if(y0===null)return;y0=null;clr();const full=sh.classList.contains('full');if(dy>110){if(full)sh.classList.remove('full');else closeDetail()}else if(!full&&dy<-50){sh.classList.add('full');lock()}};
+  pn.addEventListener('scroll',()=>{if(pn.scrollTop>30&&!sh.classList.contains('full')&&Date.now()>(window.noFullUntil||0)){sh.classList.add('full');lock()}},{passive:true});
+  pn.addEventListener('touchstart',e=>start(e.touches[0].clientY,e.touches[0].clientX),{passive:true});
+  pn.addEventListener('touchmove',e=>move(e.touches[0].clientY,e,e.touches[0].clientX),{passive:false});
   pn.addEventListener('touchend',end);
-  $('phd').addEventListener('pointerdown',e=>{if(e.pointerType==='touch')return;start(e.clientY);$('phd').setPointerCapture(e.pointerId)});
-  $('phd').addEventListener('pointermove',e=>{if(e.pointerType!=='touch')move(e.clientY)});
+  $('phd').addEventListener('pointerdown',e=>{if(e.pointerType==='touch')return;start(e.clientY,e.clientX);$('phd').setPointerCapture(e.pointerId)});
+  $('phd').addEventListener('pointermove',e=>{if(e.pointerType!=='touch')move(e.clientY,null,e.clientX)});
   $('phd').addEventListener('pointerup',e=>{if(e.pointerType!=='touch')end()});
 })();
 $('back03').onclick=()=>{if($('sheet').classList.contains('full')){window.noFullUntil=Date.now()+800;$('sheet').classList.remove('full');$('panel').scrollTo({top:0,behavior:'smooth'})}else closeDetail()};
