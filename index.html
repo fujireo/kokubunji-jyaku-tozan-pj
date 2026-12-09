@@ -844,10 +844,10 @@ function route(){
   else show02(cur,true);
 }
 addEventListener('popstate',route);
-/* はじめて開いたときだけ「ようこそ」 */
+/* 開くたびに「ようこそ」 */
 (()=>{let seen=false;try{seen=localStorage.getItem('kbj-welcome')==='1'}catch(e){}
   const w=$('welcome');$('wok').onclick=()=>{try{localStorage.setItem('kbj-welcome','1')}catch(e){}w.hidden=true};
-  $('help02').onclick=()=>{w.hidden=false};if(!seen)w.hidden=false})();
+  $('help02').onclick=()=>{w.hidden=false};w.hidden=false})();
 let lw=innerWidth,lh=innerHeight;addEventListener('resize',()=>{if(innerWidth===lw&&Math.abs(innerHeight-lh)<120)return;lw=innerWidth;lh=innerHeight;
   if(MM&&!$('mapview').hidden){if(mode==='03')fit03(0);else MM.fly(bbOf(C[cur].route),pad02(),0)}});
 route();
